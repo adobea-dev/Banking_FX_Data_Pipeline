@@ -100,13 +100,9 @@ def test_transaction_rolls_back_when_gold_fails(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="Simulated Gold loading failure"):
         save_pipeline_data(connection, silver)
 
-    silver_count = connection.execute(
-        "SELECT COUNT(*) FROM fx_silver"
-    ).fetchone()[0]
+    silver_count = connection.execute("SELECT COUNT(*) FROM fx_silver").fetchone()[0]
 
-    gold_count = connection.execute(
-        "SELECT COUNT(*) FROM fx_gold"
-    ).fetchone()[0]
+    gold_count = connection.execute("SELECT COUNT(*) FROM fx_gold").fetchone()[0]
 
     assert silver_count == 0
     assert gold_count == 0
@@ -141,13 +137,9 @@ def test_save_pipeline_data_is_idempotent(tmp_path):
     # Second load using exactly the same data
     save_pipeline_data(connection, silver)
 
-    silver_count = connection.execute(
-        "SELECT COUNT(*) FROM fx_silver"
-    ).fetchone()[0]
+    silver_count = connection.execute("SELECT COUNT(*) FROM fx_silver").fetchone()[0]
 
-    gold_count = connection.execute(
-        "SELECT COUNT(*) FROM fx_gold"
-    ).fetchone()[0]
+    gold_count = connection.execute("SELECT COUNT(*) FROM fx_gold").fetchone()[0]
 
     assert silver_count == 2
     assert gold_count == 2
@@ -155,3 +147,9 @@ def test_save_pipeline_data_is_idempotent(tmp_path):
     connection.close()
 
 
+def test_latest_date_returns_none_for_empty_database(tmp_path):
+    database_path = tmp_path / "empty.db"
+
+    result = load.latest_date(database_path)
+
+    assert result is None

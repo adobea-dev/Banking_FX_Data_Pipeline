@@ -1,6 +1,7 @@
 """load Silver and Gold data into the database."""
 
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 import polars as pl
@@ -11,6 +12,25 @@ from banking_fx_data_pipeline.transform import build_features
 def get_connection(database_path: str | Path) -> sqlite3.Connection:
     """Return a connection to the SQLite database at the given path."""
     return sqlite3.connect(database_path)
+
+
+def latest_date(database_path: str | Path) -> date | None:
+    """Return the newest date stored in the Silver table."""
+
+    connection = get_connection(database_path)
+
+    try:
+        create_tables(connection)
+
+        result = connection.execute("SELECT MAX(date) FROM fx_silver").fetchone()
+
+        if result[0] is None:
+            return None
+
+        return date.fromisoformat(result[0])
+
+    finally:
+        connection.close()
 
 
 def create_tables(connection: sqlite3.Connection) -> None:

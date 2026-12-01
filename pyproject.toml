@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.scripts]
-banking-fx-data-pipeline = "banking_fx_data_pipeline:main"
+banking-fx-data-pipeline = "banking_fx_data_pipeline.flow:main"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
