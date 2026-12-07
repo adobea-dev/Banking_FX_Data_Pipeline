@@ -5,6 +5,7 @@ from datetime import UTC, date, datetime, timedelta
 
 import polars as pl
 from prefect import flow, get_run_logger, task
+from prefect.blocks.system import Secret
 
 from banking_fx_data_pipeline import config, extract, load, validate
 
@@ -47,7 +48,7 @@ def check(payload: list[dict]) -> pl.DataFrame:
 
 @task
 def store(database: str, silver: pl.DataFrame) -> None:
-    """Save Silver data and rebuild Gold features in SQLite."""
+    """Save Silver data and rebuild Gold features in the database."""
 
     connection = load.get_connection(database)
 
@@ -64,10 +65,11 @@ def banking_fx_pipeline(
     start: date | None = None,
     end: date | None = None,
     write_bronze: bool = True,
+    database_secret: str | None = None,
 ) -> None:
     """Run the Banking FX pipeline with catch-up and backfill support."""
 
-    database = config.DATABASE
+    database = Secret.load(database_secret).get() if database_secret else config.DATABASE
 
     # Step 1: Set the end date to yesterday if none was provided.
     end = end or datetime.now(UTC).date() - timedelta(days=1)
