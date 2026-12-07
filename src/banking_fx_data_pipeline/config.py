@@ -21,4 +21,4 @@ FIRST_LOAD_DAYS = 30
 OVERLAP_DAYS = 3
 
 # Database configuration.
-DATABASE = PROJECT_ROOT / "data/fx_pipeline.db"
+DATABASE = os.getenv("DATABASE_URL") or str(PROJECT_ROOT / "data/fx_pipeline.db")

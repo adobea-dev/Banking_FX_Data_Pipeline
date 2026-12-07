@@ -1,31 +1,41 @@
 
-# How Prefect Cloud gets and runs this project's code.
+# How Prefect Cloud gets and runs the Banking FX Data Pipeline.
 name: banking-fx-data-pipeline
 
+# Clone the exact commit that CI has tested.
 pull:
   - prefect.deployments.steps.git_clone:
       id: clone
       repository: https://github.com/adobea-dev/Banking_FX_Data_Pipeline.git
-      branch: main
+      commit_sha: "{{ $PREFECT_CODE_REVISION }}"
 
   - prefect.deployments.steps.set_working_directory:
       directory: "{{ clone.directory }}/src"
 
-
-
 deployments:
-  - name: hello
-    entrypoint: banking_fx_data_pipeline/hello.py:hello_pipeline
+  - name: daily-fx-rates
+    version: "{{ $PREFECT_CODE_REVISION }}"
+    description: Load and process daily EUR exchange rates into Supabase.
+
+    entrypoint: banking_fx_data_pipeline/flow.py:banking_fx_pipeline
+
     parameters:
-      name: Prefect Cloud
+      write_bronze: false
+      database_secret: my-pipeline-database
+
     work_pool:
       name: my-managed-pool
+      job_variables:
+        image: prefecthq/prefect:3-python3.12
+        pip_packages:
+          - prefect==3.9.3
+          - polars==2.1.0
+          - httpx==0.28.1
+          - python-dotenv==1.2.4
+          - "psycopg[binary]==3.3.9"
+
+    concurrency_limit: 1
+
     schedules:
       - cron: "0 9 * * 1-5"
         timezone: Africa/Accra
-
-  - name: fx-sketch
-    entrypoint: banking_fx_data_pipeline/plan_sketch.py:fx_pipeline
-    work_pool:
-      name: my-managed-pool
-
