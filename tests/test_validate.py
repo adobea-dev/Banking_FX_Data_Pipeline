@@ -3,7 +3,10 @@
 import polars as pl
 import pytest
 
-from banking_fx_data_pipeline.validate import validate_rates
+from banking_fx_data_pipeline.validate import (
+    unexpected_fields,
+    validate_rates,
+)
 
 
 def make_payload():
@@ -103,3 +106,49 @@ def test_invalid_date_is_rejected():
 
     with pytest.raises(ValueError, match="Null or invalid values"):
         validate_rates(payload)
+
+
+def test_unexpected_fields_are_detected():
+    """Check that additional API fields are identified."""
+
+    payload = make_payload()
+    payload[0]["source"] = "Frankfurter"
+
+    result = unexpected_fields(payload)
+
+    assert result == ["source"]
+
+
+def test_no_unexpected_fields_returns_empty_list():
+    """Check that valid API fields produce no warnings."""
+
+    payload = make_payload()
+
+    result = unexpected_fields(payload)
+
+    assert result == []
+
+
+def test_duplicate_unexpected_fields_are_reported_once():
+    """Check that repeated unexpected fields are reported only once."""
+
+    payload = make_payload()
+
+    payload[0]["source"] = "Frankfurter"
+    payload[1]["source"] = "Frankfurter"
+
+    result = unexpected_fields(payload)
+
+    assert result == ["source"]
+
+
+def test_unexpected_fields_do_not_break_validation():
+    """Check that extra API fields do not prevent valid records from being processed."""
+
+    payload = make_payload()
+    payload[0]["source"] = "Frankfurter"
+
+    result = validate_rates(payload)
+
+    assert result.height == 3
+    assert result.columns == ["date", "base", "quote", "rate"]
