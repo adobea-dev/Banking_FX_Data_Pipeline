@@ -41,7 +41,17 @@ def keep_bronze(payload: list[dict]) -> None:
 
 @task
 def check(payload: list[dict]) -> pl.DataFrame:
-    """Validate the raw exchange-rate records."""
+    """Detect schema changes and validate the raw exchange-rate records."""
+
+    logger = get_run_logger()
+
+    extra_fields = validate.unexpected_fields(payload)
+
+    if extra_fields:
+        logger.warning(
+            "Unexpected fields detected in FX API response: %s",
+            extra_fields,
+        )
 
     return validate.validate_rates(payload)
 

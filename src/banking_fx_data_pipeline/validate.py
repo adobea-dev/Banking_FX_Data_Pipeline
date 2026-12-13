@@ -13,6 +13,19 @@ FIELDS = {
     "rate": "rate",
 }
 
+
+def unexpected_fields(payload: list[dict]) -> list[str]:
+    """Identify fields returned by the API that are not in the data contract."""
+
+    extra_fields = set()
+
+    for record in payload:
+        if isinstance(record, dict):
+            extra_fields.update(set(record) - set(FIELDS))
+
+    return sorted(extra_fields)
+
+
 KEY = ["date", "base", "quote"]  # unique key for each record
 
 
