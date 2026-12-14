@@ -204,3 +204,111 @@ The production deployment connects to Supabase PostgreSQL using a Prefect Secret
 
 ### GitHub Actions CI/CD
 ![GitHub Actions](screenshots/github-actions.png)
+
+
+## Operational Runbook
+
+### 1. Pipeline Overview
+
+The Banking FX Data Pipeline runs through Prefect Cloud using the `daily-fx-rates` deployment.
+
+The pipeline retrieves daily EUR exchange rates against USD, GBP, and JPY from the Frankfurter API, validates and transforms the records, and stores the resulting datasets in Supabase PostgreSQL.
+
+The production workflow is scheduled to run automatically at **9:00 AM, Monday to Friday (Africa/Accra)**.
+
+The pipeline uses GitHub Actions for continuous integration and deployment. Changes merged into the `main` branch are tested and automatically registered with Prefect Cloud.
+
+### 2. Monitoring Pipeline Runs
+
+Pipeline executions can be monitored through the Prefect Cloud dashboard.
+
+To monitor a run:
+
+1. Open the Prefect Cloud workspace.
+2. Navigate to **Deployments**.
+3. Select `daily-fx-rates`.
+4. Review the flow run history and execution states.
+5. Open individual runs to inspect logs and identify errors.
+
+### 3. Failure Notifications
+
+An automation named `Banking FX Pipeline Failure Alert` monitors the `banking-fx-pipeline` flow.
+
+The automation triggers an email notification when a flow run enters either the **Failed** or **Crashed** state.
+
+If a failure notification is received:
+
+1. Open Prefect Cloud and locate the failed flow run.
+2. Inspect the run logs to identify the cause of failure.
+3. Determine whether the issue originates from the data source, validation logic, database connection, or pipeline execution.
+4. Resolve the underlying issue.
+5. Rerun the deployment and confirm that it completes successfully.
+
+### 4. Manual Execution and Backfills
+
+The pipeline can be triggered manually through Prefect Cloud or executed locally using the command-line interface.
+
+**Manual execution through Prefect Cloud**
+
+1. Open the Prefect Cloud workspace.
+2. Navigate to **Deployments**.
+3. Select `daily-fx-rates`.
+4. Use the manual run option to trigger a new flow run.
+
+**Running locally**
+
+To execute the pipeline locally:
+
+```bash
+uv run banking-fx-data-pipeline
+```
+
+To process a specific date range:
+
+```bash
+uv run banking-fx-data-pipeline --start YYYY-MM-DD --end YYYY-MM-DD
+```
+
+For historical backfills, specify the required start and end dates. The pipeline uses incremental loading and idempotent database upserts to avoid duplicate records.
+
+### 5. Schedule Management
+
+The `daily-fx-rates` deployment is scheduled to run at 9:00 AM, Monday to Friday (Africa/Accra).
+
+The schedule can be managed through the Prefect Cloud deployment settings.
+
+If scheduled execution needs to be temporarily stopped, pause the deployment schedule. Resume it when normal operations can continue.
+
+Manual runs can still be triggered when required.
+
+### 6. Troubleshooting
+
+Common issues and recommended actions:
+
+| Issue | Possible Cause | Recommended Action |
+|---|---|---|
+| API request failure | Frankfurter API temporarily unavailable | Check API availability and retry the pipeline. |
+| Validation failure | Missing, unexpected, or invalid API response fields | Inspect the flow logs and review the validation logic. |
+| Database connection failure | Incorrect credentials or database connectivity issues | Verify the database connection and Prefect Secret configuration. |
+| Deployment failure | Failed CI checks or deployment registration | Review the GitHub Actions logs and resolve the reported issue. |
+| Missing or incomplete records | Source data gaps or interrupted execution | Review the database watermark and run a suitable historical backfill. |
+
+### 7. Credential Management
+
+Production database credentials are stored securely in a Prefect Secret block named `my-pipeline-database`.
+
+Credentials must not be committed to the GitHub repository or included in source code.
+
+If database credentials are rotated:
+
+1. Update the value stored in the Prefect Secret block.
+2. Confirm that the updated secret is available to the deployment.
+3. Trigger a manual pipeline run.
+4. Verify that the pipeline connects successfully and writes records to the database.
+
+### 8. Known Limitations
+
+- The production deployment sets `write_bronze` to `false`. Raw API responses are therefore not retained in the local Bronze storage layer during cloud execution.
+- The pipeline depends on the availability and quality of data returned by the Frankfurter API.
+- The Gold layer's calculated metrics depend on the historical records available in the Silver layer.
+
